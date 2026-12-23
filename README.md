@@ -360,7 +360,7 @@ What I learned from working this way:
 
 ## Tasks done with Code0
 
-Four tasks, each with what Code0 did and what I verified. The checkboxes are checks for you to confirm on your own machine. Code0's own test runs are recorded in the commit history and in the commands listed below.
+Seven tasks, each with what Code0 did and what I verified. The checkboxes are checks for you to confirm on your own machine. Code0's own test runs are recorded in the commit history and in the commands listed below.
 
 ### 1. Fix the task-owner update vulnerability
 
@@ -402,6 +402,33 @@ Four tasks, each with what Code0 did and what I verified. The checkboxes are che
 - [ ] `npm run lint` in `frontend/`: no warnings in `EditTask.jsx` or `Tasks.jsx`. The one remaining warning is in `AuthContext.jsx`.
 - [ ] `npm run build` in `frontend/` succeeds.
 - [ ] The greeting is right at different times of day, and the browser tab says `TaskFlow`.
+
+### 5. Prettier reformat
+
+**What Code0 did:** Added a `.prettierrc` and `format` scripts to `backend/` and `frontend/`, and reformatted the JavaScript, JSX and CSS source (commit `3c2dea8`). Prettier was then added as a dev dependency in both packages (commit `01d5983`). The remaining backend files were formatted in a follow-up commit (`b5cf9fe`).
+
+**What I verified:**
+- [ ] `npx prettier --check .` in `backend/` reports that all files use the Prettier style.
+- [ ] `npx prettier --check src index.html` in `frontend/` reports that all files use the Prettier style.
+- [ ] Review the reformat diff and confirm it changes formatting only, not behaviour.
+
+### 6. Authentication API and route protection
+
+**What Code0 did** (original build): Added `POST /api/auth/register` and `POST /api/auth/login`. Passwords are hashed with bcrypt (12 rounds), and login returns a JWT that expires after `JWT_EXPIRE`. The `protect` middleware checks the bearer token on every task route and loads `req.user`. The frontend stores the token and adds it to every request (`backend/controllers/authController.js`, `backend/middleware/authMiddleware.js`, `frontend/src/services/api.js`).
+
+**What I verified:**
+- [ ] `npm test`: the register and login tests pass, including the 409 for a duplicate email and the 401 for a wrong password.
+- [ ] A request to `GET /api/tasks` without a token returns 401.
+- [ ] Register, log in and log out in the app, and confirm that the private pages redirect to `/login` when signed out.
+
+### 7. Task API (create, read, update, delete)
+
+**What Code0 did** (original build): Added the task endpoints under `/api/tasks`. Every query is scoped to `req.user._id`, so a user can only see or change their own tasks, and another user's task returns 404. Input is validated before saving (title required and at most 100 characters, description at most 1000, valid due date). Mongoose errors are mapped to clear 400 and 409 responses by `errorMiddleware.js` (`backend/controllers/taskController.js`, `backend/routes/taskRoutes.js`).
+
+**What I verified:**
+- [ ] `npm test`: the create, list, get, update and delete test passes.
+- [ ] `npm test`: the cross-user test passes, so another user's task returns 404 for read, edit and delete.
+- [ ] Create, edit, complete and delete a task in the app, and confirm each change shows up after a page reload.
 
 ## Known limitations
 
