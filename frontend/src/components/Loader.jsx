@@ -1,1 +1,8 @@
-export default function Loader({ label = 'Loading' }) { return <div className="loader" role="status"><span />{label}</div>; }
+export default function Loader({ label = 'Loading' }) {
+  return (
+    <div className="loader" role="status">
+      <span />
+      {label}
+    </div>
+  );
+}
