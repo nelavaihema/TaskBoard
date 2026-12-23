@@ -216,18 +216,101 @@ Every task endpoint requires `Authorization: Bearer <token>`.
 
 ## How the application was built
 
-I built TaskFlow in these steps, from an empty folder to a working full-stack app (the original build, before the Code0 improvements below):
+I built TaskFlow in ten steps, from an empty folder to a working full-stack app. This is the original build, done before this assessment. <!-- Hema: if you used Code0 or another AI tool for this original build, say so here in your own words and describe how you used it. --> The Code0 improvements made during the assessment are listed separately in the next sections.
 
-1. **Project setup:** split the repo into `backend/` (Node.js + Express) and `frontend/` (React + Vite). Configured environment variables with `dotenv` and CORS for the local frontend origins.
-2. **Database layer:** connected to MongoDB with Mongoose (`config/db.js`) and designed two schemas: `User` (name, unique email, hashed password) and `Task` (title, description, status, priority, due date, owner), with enums, length limits and timestamps.
-3. **Authentication API:** `POST /api/auth/register` hashes passwords with bcrypt. `POST /api/auth/login` checks them and returns a signed JWT (`authController.js`).
-4. **Route protection:** `authMiddleware.js` verifies the `Bearer` token on every task request and attaches the user, returning 401 for missing, invalid or expired tokens.
-5. **Task API (CRUD):** list, get, create, update, complete and delete endpoints in `taskController.js`, all scoped to the logged-in user, with status filtering, search and input validation.
-6. **Error handling:** a central `errorMiddleware.js` that turns validation, duplicate-key and invalid-ID errors into clean JSON responses (400 / 409), plus a JSON 404 for unknown routes.
-7. **Frontend foundation:** React Router routes with a `ProtectedRoute` guard, an `AuthContext` that stores the session, and an Axios instance (`services/api.js`) that attaches the token automatically.
-8. **Auth screens:** Login and Register pages with form validation, loading states and toast messages.
-9. **Task screens:** Dashboard (status counts, recent tasks, upcoming due dates), My tasks (search + status filter), Create and Edit forms sharing one `TaskForm` component, and a confirmation dialog for deletes.
-10. **UI and layout:** a responsive sidebar and navbar, task cards with status and priority badges, and empty, loading and not-found states.
+### 1. Project setup
+
+**Built:** A two-part repository: `backend/` (Node.js + Express 5, CommonJS) and `frontend/` (React 19 + Vite). Settings such as the port, the database URI, the JWT secret and the allowed frontend origin are read from `.env` with `dotenv`. CORS in `server.js` allows the configured `CLIENT_URL` plus local Vite ports (5173–5179).
+
+**Key files:** `backend/server.js`, `backend/package.json`, `frontend/vite.config.js`, `frontend/package.json`, `.gitignore`
+
+**Why:** Keeping the API and the UI separate means each can be run, tested and deployed on its own. Keeping secrets in `.env` keeps them out of Git.
+
+### 2. Database layer
+
+**Built:** A MongoDB connection through Mongoose (`connectDB` fails fast if `MONGO_URI` is missing) and two schemas:
+- `User`: `name` (max 80), `email` (required, unique, lower-cased, trimmed), `password` (stored as a bcrypt hash).
+- `Task`: `title` (required, max 100), `description` (max 1000), `status` (enum: Pending / In Progress / Completed), `priority` (enum: Low / Medium / High), `dueDate`, and `user`, an indexed reference to the owner. Both schemas use `timestamps`.
+
+**Key files:** `backend/config/db.js`, `backend/models/User.js`, `backend/models/Task.js`
+
+**Why:** Enums and length limits stop bad data at the database level. The indexed `user` field makes "my tasks" queries fast.
+
+### 3. Authentication API
+
+**Built:** `POST /api/auth/register` checks that the name, email and password are present and that the password has at least 6 characters, then hashes the password with bcrypt (12 rounds) and saves the user. `POST /api/auth/login` compares the password with `bcrypt.compare` and returns a JWT signed with `JWT_SECRET` that expires after `JWT_EXPIRE` (7 days by default). Responses never include the password hash.
+
+**Key files:** `backend/controllers/authController.js`, `backend/routes/authRoutes.js`
+
+**Why:** Passwords are never stored in plain text, and the client gets a stateless token to prove who it is.
+
+### 4. Route protection
+
+**Built:** A `protect` middleware reads the `Authorization: Bearer <token>` header, verifies the JWT, loads the user (without the password) and puts it on `req.user`. It returns 401 with a clear message when the token is missing, invalid or expired, or when the user no longer exists. `taskRoutes.js` applies it to every task route with `router.use(protect)`.
+
+**Key files:** `backend/middleware/authMiddleware.js`, `backend/routes/taskRoutes.js`
+
+**Why:** Every task endpoint requires a logged-in user, enforced in one place.
+
+### 5. Task API (CRUD)
+
+**Built:** Endpoints under `/api/tasks`:
+- `GET /` lists the user's tasks, newest first, with an optional `status` filter and `search` across title and description.
+- `GET /:id`, `POST /`, `PUT /:id` and `DELETE /:id` get, create, update and delete one task.
+- `PATCH /:id/complete` marks a task completed.
+
+Every query includes `user: req.user._id`, so a user can only see or change their own tasks. Another user's task returns 404. Input is validated before saving: title required, title and description length limits, valid due date.
+
+**Key files:** `backend/controllers/taskController.js`, `backend/routes/taskRoutes.js`
+
+**Why:** This is the core of the app. Scoping every query to the owner gives data isolation between users.
+
+### 6. Error handling
+
+**Built:** A central `errorHandler` middleware turns Mongoose validation errors into 400 with readable messages, duplicate emails (code 11000) into 409, and invalid IDs (`CastError`) into 400, and returns 500 for anything else. Unknown routes get a JSON 404 (`Route not found`), and `GET /api/health` reports that the API is up.
+
+**Key files:** `backend/middleware/errorMiddleware.js`, `backend/server.js`
+
+**Why:** The frontend always receives the same `{ success, message }` shape, so it can show clear error toasts.
+
+### 7. Frontend foundation
+
+**Built:**
+- `App.jsx` defines the routes. Public routes are `/login` and `/register`. The private routes `/dashboard`, `/tasks`, `/tasks/new` and `/tasks/edit/:id` sit inside a `ProtectedRoute` and a shared layout (sidebar + navbar).
+- `AuthContext` keeps the logged-in user and saves the token in `localStorage` on login.
+- A single Axios instance adds the `Bearer` token to every request automatically.
+
+**Key files:** `frontend/src/App.jsx`, `frontend/src/context/AuthContext.jsx`, `frontend/src/services/api.js`, `frontend/src/components/ProtectedRoute.jsx`
+
+**Why:** Login state and API calls live in one place, so pages don't repeat auth logic.
+
+### 8. Authentication screens
+
+**Built:** Login and Register pages with controlled forms, client-side checks, a loading state on submit, success and error toasts (`react-hot-toast`), and a redirect to the dashboard after login.
+
+**Key files:** `frontend/src/pages/Login.jsx`, `frontend/src/pages/Register.jsx`
+
+**Why:** A clear, guarded entry point to the app with immediate feedback.
+
+### 9. Task screens
+
+**Built:**
+- **Dashboard:** total, pending, in-progress and completed counts, the most recent tasks, and upcoming due dates.
+- **My tasks:** the full list, with a search box and a status filter (All / Pending / In Progress / Completed).
+- **Create / Edit:** one reusable `TaskForm` with title, description, status, priority and due date.
+- **Task cards:** edit, delete (with a `ConfirmDialog`) and "Mark complete" actions.
+
+**Key files:** `frontend/src/pages/Dashboard.jsx`, `Tasks.jsx`, `CreateTask.jsx`, `EditTask.jsx`, `frontend/src/components/TaskForm.jsx`, `TaskCard.jsx`, `TaskSearch.jsx`, `TaskFilter.jsx`, `ConfirmDialog.jsx`, `DashboardStats.jsx`
+
+**Why:** These screens cover every user workflow the API supports.
+
+### 10. UI, layout and states
+
+**Built:** A responsive layout with a collapsible sidebar on mobile, a top navbar, status and priority badges, and dedicated loading (`Loader`), empty (`EmptyState`) and not-found (`NotFound`) states. Styling lives in plain CSS (`App.css`, `index.css`).
+
+**Key files:** `frontend/src/components/Sidebar.jsx`, `Navbar.jsx`, `Loader.jsx`, `EmptyState.jsx`, `frontend/src/pages/NotFound.jsx`, `frontend/src/App.css`
+
+**Why:** The app is usable on phones and desktops and always shows the user what is happening.
 
 ## AI development experience with Code0
 
@@ -253,8 +336,7 @@ For each task: what Code0 did, and what I checked. The "Checked" list shows what
 
 **Checked:**
 - `frontend`: `prettier --check src index.html` passes.
-- `backend`: `prettier --check .` flags 7 files: `controllers/authController.js`, `controllers/taskController.js`, `middleware/authMiddleware.js`, `tests/api.test.js`, `package.json`, `package-lock.json` and `.prettierrc`. The reformat is not complete on the backend.
-- [ ] You: run `npm run format` in `backend/` and confirm the diff is formatting only.
+- `backend`: `prettier --check .` passes (remaining files were formatted with `npm run format` in a follow-up commit).
 
 ### 2. Task-owner update vulnerability
 
