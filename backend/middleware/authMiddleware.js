@@ -17,15 +17,11 @@ const protect = async (req, res, next) => {
     req.user = user;
     next();
   } catch (error) {
-    return res
-      .status(401)
-      .json({
-        success: false,
-        message:
-          error.name === 'TokenExpiredError'
-            ? 'Token expired'
-            : 'Invalid token',
-      });
+    return res.status(401).json({
+      success: false,
+      message:
+        error.name === 'TokenExpiredError' ? 'Token expired' : 'Invalid token',
+    });
   }
 };
 module.exports = protect;

@@ -115,7 +115,11 @@ describe('tasks CRUD', () => {
     const updated = await request(app)
       .put(`/api/tasks/${id}`)
       .set(auth(user))
-      .send({ title: 'Write more docs', status: 'In Progress', priority: 'High' });
+      .send({
+        title: 'Write more docs',
+        status: 'In Progress',
+        priority: 'High',
+      });
     expect(updated.status).toBe(200);
     expect(updated.body.task.title).toBe('Write more docs');
     expect(updated.body.task.status).toBe('In Progress');
@@ -147,9 +151,7 @@ describe('access between users', () => {
       .send({ title: 'Hacked' });
     expect(edit.status).toBe(404);
 
-    const remove = await request(app)
-      .delete(`/api/tasks/${id}`)
-      .set(auth(bob));
+    const remove = await request(app).delete(`/api/tasks/${id}`).set(auth(bob));
     expect(remove.status).toBe(404);
 
     const still = await request(app).get(`/api/tasks/${id}`).set(auth(alice));

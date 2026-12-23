@@ -16,31 +16,25 @@ exports.register = async (req, res, next) => {
   try {
     const { name, email, password } = req.body;
     if (!name?.trim() || !email?.trim() || !password)
-      return res
-        .status(400)
-        .json({
-          success: false,
-          message: 'Name, email, and password are required',
-        });
+      return res.status(400).json({
+        success: false,
+        message: 'Name, email, and password are required',
+      });
     if (password.length < 6)
-      return res
-        .status(400)
-        .json({
-          success: false,
-          message: 'Password must be at least 6 characters',
-        });
+      return res.status(400).json({
+        success: false,
+        message: 'Password must be at least 6 characters',
+      });
     const user = await User.create({
       name: name.trim(),
       email: email.trim().toLowerCase(),
       password: await bcrypt.hash(password, 12),
     });
-    res
-      .status(201)
-      .json({
-        success: true,
-        message: 'Registration successful',
-        user: publicUser(user),
-      });
+    res.status(201).json({
+      success: true,
+      message: 'Registration successful',
+      user: publicUser(user),
+    });
   } catch (error) {
     next(error);
   }

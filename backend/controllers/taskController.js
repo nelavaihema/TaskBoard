@@ -20,7 +20,9 @@ exports.getTasks = async (req, res, next) => {
     if (req.query.search)
       query.$or = [
         { title: { $regex: escapeRegex(req.query.search), $options: 'i' } },
-        { description: { $regex: escapeRegex(req.query.search), $options: 'i' } },
+        {
+          description: { $regex: escapeRegex(req.query.search), $options: 'i' },
+        },
       ];
     res.json({
       success: true,
@@ -61,7 +63,13 @@ exports.updateTask = async (req, res, next) => {
     const error = validateBody(req.body);
     if (error) return res.status(400).json({ success: false, message: error });
     // Only allow these fields to be updated
-    const allowedUpdates = ['title', 'description', 'status', 'priority', 'dueDate'];
+    const allowedUpdates = [
+      'title',
+      'description',
+      'status',
+      'priority',
+      'dueDate',
+    ];
     const updateBody = Object.keys(req.body).reduce((acc, key) => {
       if (allowedUpdates.includes(key)) acc[key] = req.body[key];
       return acc;
