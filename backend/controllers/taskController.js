@@ -69,7 +69,7 @@ exports.updateTask = async (req, res, next) => {
     const task = await Task.findOneAndUpdate(
       ownerQuery(req, req.params.id),
       { $set: updateBody },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
     if (!task)
       return res
@@ -85,7 +85,7 @@ exports.completeTask = async (req, res, next) => {
     const task = await Task.findOneAndUpdate(
       ownerQuery(req, req.params.id),
       { status: 'Completed' },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!task)
       return res

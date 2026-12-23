@@ -17,7 +17,7 @@ export default function EditTask() {
         toast.error(e.response?.data?.message || 'Task not found');
         navigate('/tasks');
       });
-  }, [id]);
+  }, [id, navigate]);
   const submit = async (values) => {
     setSubmitting(true);
     try {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Plus } from 'lucide-react';
@@ -15,7 +15,7 @@ export default function Tasks() {
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState(null);
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
       const { data } = await api.get('/tasks', {
@@ -27,11 +27,11 @@ export default function Tasks() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [filter, search]);
   useEffect(() => {
     const timer = setTimeout(load, 180);
     return () => clearTimeout(timer);
-  }, [filter, search]);
+  }, [load]);
   const complete = async (id) => {
     try {
       const { data } = await api.patch(`/tasks/${id}/complete`);
@@ -48,7 +48,7 @@ export default function Tasks() {
       await api.delete(`/tasks/${selected._id}`);
       setTasks((items) => items.filter((task) => task._id !== selected._id));
       toast.success('Task deleted');
-    } catch (e) {
+    } catch {
       toast.error('Could not delete task');
     } finally {
       setSelected(null);
