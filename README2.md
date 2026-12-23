@@ -216,7 +216,7 @@ Every task endpoint requires `Authorization: Bearer <token>`.
 
 ## How the application was built
 
-I built TaskFlow in ten steps, from an empty folder to a working full-stack app. This is the original build, done before this assessment. <!-- Hema: if you used Code0 or another AI tool for this original build, say so here in your own words and describe how you used it. --> The Code0 improvements made during the assessment are listed separately in the next sections.
+I built TaskFlow in ten steps, from an empty folder to a working full-stack app. This is the original build, done before this assessment. I used Code0 as my AI coding assistant for this original build too. The Code0 improvements made during the assessment are listed separately in the next sections.
 
 ### 1. Project setup
 
