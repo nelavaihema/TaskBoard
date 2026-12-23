@@ -343,6 +343,66 @@ The app is split into user stories in the order it was built, from the empty rep
   - the owner field stays unchanged on update;
   - search for `(` returns 200 with only the literal match, and a search with no match returns an empty list.
 
+## AI development experience with Code0
+
+I used Code0, a visual Git client for VS Code with an AI coding agent, to improve this project during the assessment. I used it in two ways:
+
+- **Direct changes** for small, named edits such as a rename, a fix or a config line. Code0 put each edit and command to me as a diff before it ran.
+- **Planned work** for anything larger, such as the API test suite. Code0 read the code, wrote a plan (summary, approach, risks, verification commands and a task list), and waited for approval in its panel. Only then did it build the tasks one at a time, recording evidence for each.
+
+What I learned from working this way:
+
+- A plan has to name the repository that is actually checked out. My first plan named a repository that was not on this machine, so I corrected it and approved the plan again.
+- A plan only allows the commands it lists. Installing the new test dependencies with `npm install` was not among them, so that step was run separately.
+- Code0's reports need checking. It said Prettier was already a dependency when it was not, and that was corrected in commit `01d5983`.
+- One session hit the daily free-model limit on OpenRouter, so the work continued on Claude Code.
+- Read the commit history as well as the summary. Commit `3c2dea8` contains both the Prettier reformat and the two security fixes, so those changes are harder to review on their own.
+
+## Tasks done with Code0
+
+Four tasks, each with what Code0 did and what I verified. The checkboxes are checks for you to confirm on your own machine. Code0's own test runs are recorded in the commit history and in the commands listed below.
+
+### 1. Fix the task-owner update vulnerability
+
+**What Code0 did:** `updateTask` passed `req.body` straight into `$set`, so a user could change a task's `user` field and move it to another account. Code0 changed the handler to accept only `title`, `description`, `status`, `priority` and `dueDate`, and to ignore every other field. Validation still runs first (commit `3c2dea8`).
+
+**What I verified:**
+- [ ] `npm test` in `backend/`: "the user field cannot be changed on update" passes.
+- [ ] Send `PUT /api/tasks/:id` with `user` set to another account's id, and confirm the task still belongs to the original owner.
+- Not checked: the test was not run against the code from before the fix.
+
+### 2. Fix the search regex crash
+
+**What Code0 did:** Searching for `(` in `GET /api/tasks` returned a 500, because the search text went into a MongoDB `$regex` unescaped. Code0 added an `escapeRegex` helper and used it for both the title and description searches (commit `3c2dea8`).
+
+**What I verified:**
+- [ ] `npm test`: "searching for '(' returns 200 and matches literally" passes.
+- [ ] In the app, search for `(`, `[` and `.` and confirm each gives a normal result.
+- Not checked: the test was not run against the code from before the fix.
+
+### 3. Add the API test suite
+
+**What Code0 did:** Code0 wrote a plan with four tasks, which I approved. It added Jest, Supertest and `mongodb-memory-server` to the backend, an `npm test` script, and `backend/tests/api.test.js`. `server.js` already exported `app` without starting a server, so it needed no change (commit `d9c5027`).
+
+**What I verified:**
+- [ ] `npm test` in `backend/`: 10 of 10 tests pass.
+- [ ] `npm test` passes on a second machine, which also checks the first-run MongoDB download.
+
+### 4. Small UI and config fixes
+
+**What Code0 did** (commit `01d5983`):
+- The navbar greeting changes with the time of day (morning, afternoon or evening).
+- The browser tab title is `TaskFlow`.
+- `backend/.env.example` and `frontend/.env.example` were added with placeholder values.
+- Prettier was added as a dev dependency in both packages.
+- The oxlint warnings in `EditTask.jsx` and `Tasks.jsx` were fixed.
+- Both `findOneAndUpdate` calls use `returnDocument: 'after'` instead of `new: true`.
+
+**What I verified:**
+- [ ] `npm run lint` in `frontend/`: no warnings in `EditTask.jsx` or `Tasks.jsx`. The one remaining warning is in `AuthContext.jsx`.
+- [ ] `npm run build` in `frontend/` succeeds.
+- [ ] The greeting is right at different times of day, and the browser tab says `TaskFlow`.
+
 ## Known limitations
 
 - **Token storage:** the JWT is kept in `localStorage` (`frontend/src/context/AuthContext.jsx`, `frontend/src/services/api.js`). Any script running on the page can read it. An httpOnly cookie would be safer.
